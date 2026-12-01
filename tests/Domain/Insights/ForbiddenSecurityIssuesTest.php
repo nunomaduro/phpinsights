@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Domain\Insights;
 
+use NunoMaduro\PhpInsights\Application\ConfigResolver;
 use NunoMaduro\PhpInsights\Application\Console\Formatters\PathShortener;
 use NunoMaduro\PhpInsights\Domain\Collector;
 use NunoMaduro\PhpInsights\Domain\Insights\ForbiddenSecurityIssues;
+use Tests\Fakes\FakeInput;
 use Tests\TestCase;
 
 final class ForbiddenSecurityIssuesTest extends TestCase
@@ -27,12 +29,23 @@ final class ForbiddenSecurityIssuesTest extends TestCase
 
     public function testItFindsComposerLockAtProjectRootWhenAnalysingOnlySrc(): void
     {
-        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'Fixtures' . DIRECTORY_SEPARATOR .
-            'SecurityIssues' . DIRECTORY_SEPARATOR . 'SrcOnlyProject' . DIRECTORY_SEPARATOR . 'src';
-        $collector = new Collector([$path], PathShortener::extractCommonPath([$path]));
+        $projectPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'Fixtures' . DIRECTORY_SEPARATOR .
+            'SecurityIssues' . DIRECTORY_SEPARATOR . 'SrcOnlyProject';
+        $previousWorkingDirectory = (string) getcwd();
+        chdir($projectPath);
 
-        $insight = new ForbiddenSecurityIssues($collector, []);
+        try {
+            $configuration = ConfigResolver::resolve(
+                require $projectPath . DIRECTORY_SEPARATOR . 'phpinsights.php',
+                FakeInput::paths([])
+            );
+            $collector = new Collector($configuration->getPaths(), $configuration->getCommonPath());
 
-        self::assertFalse($insight->hasIssue());
+            $insight = new ForbiddenSecurityIssues($collector, []);
+
+            self::assertFalse($insight->hasIssue());
+        } finally {
+            chdir($previousWorkingDirectory);
+        }
     }
 }
