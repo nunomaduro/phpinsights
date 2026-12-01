@@ -63,12 +63,7 @@ final class ForbiddenSecurityIssues extends Insight implements HasDetails, Globa
 
     private function getResult(): void
     {
-        $composerPath = sprintf('%scomposer.lock', $this->collector->getCommonPath());
-
-        if (! file_exists($composerPath)) {
-            throw new ComposerNotFound('composer.lock not found. Try launch composer install');
-        }
-
+        $composerPath = $this->getComposerLockPath();
         $composerContent = file_get_contents($composerPath);
         if ($composerContent === false) {
             throw new ComposerNotFound('Unable to get content in composer.lock');
@@ -102,6 +97,30 @@ final class ForbiddenSecurityIssues extends Insight implements HasDetails, Globa
 
             $this->addIssuesDetails($packageName, $version, $issues);
         }
+    }
+
+    private function getComposerLockPath(): string
+    {
+        $directory = $this->collector->getCommonPath();
+        if ($directory === '') {
+            $directory = (string) getcwd();
+        }
+
+        while (true) {
+            $composerPath = rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'composer.lock';
+            if (file_exists($composerPath)) {
+                return $composerPath;
+            }
+
+            $parentDirectory = dirname($directory);
+            if ($parentDirectory === $directory) {
+                break;
+            }
+
+            $directory = $parentDirectory;
+        }
+
+        throw new ComposerNotFound('composer.lock not found. Try launch composer install');
     }
 
     /**

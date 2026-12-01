@@ -71,7 +71,9 @@ final class ConfigResolver
             $config['paths'] = $paths;
         }
 
-        $config['common_path'] = PathShortener::extractCommonPath((array) $config['paths']);
+        if (! isset($config['common_path'])) {
+            $config['common_path'] = PathShortener::extractCommonPath((array) $config['paths']);
+        }
 
         return new Configuration($config);
     }
