@@ -216,7 +216,7 @@ final class ConfigResolverTest extends TestCase
                 '--directory=.',
             ],
             new InputDefinition([
-                new InputArgument('paths'),
+                new InputArgument('paths', InputArgument::OPTIONAL | InputArgument::IS_ARRAY),
                 new InputOption('min-complexity'),
                 new InputOption('disable-security-check'),
                 new InputOption('not-whitelisted'),
