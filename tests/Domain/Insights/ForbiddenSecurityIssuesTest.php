@@ -24,4 +24,15 @@ final class ForbiddenSecurityIssuesTest extends TestCase
 
         self::assertFalse($insight->hasIssue());
     }
+
+    public function testItFindsComposerLockAtProjectRootWhenAnalysingOnlySrc(): void
+    {
+        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'Fixtures' . DIRECTORY_SEPARATOR .
+            'SecurityIssues' . DIRECTORY_SEPARATOR . 'SrcOnlyProject' . DIRECTORY_SEPARATOR . 'src';
+        $collector = new Collector([$path], PathShortener::extractCommonPath([$path]));
+
+        $insight = new ForbiddenSecurityIssues($collector, []);
+
+        self::assertFalse($insight->hasIssue());
+    }
 }

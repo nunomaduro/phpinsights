@@ -185,6 +185,18 @@ final class ConfigResolverTest extends TestCase
         self::assertInstanceOf(NullFileLinkFormatter::class, $config->getFileLinkFormatter());
     }
 
+    public function testResolveKeepsConfiguredCommonPath(): void
+    {
+        $commonPath = $this->baseFixturePath . 'custom-common-path' . DIRECTORY_SEPARATOR;
+
+        $config = ConfigResolver::resolve(
+            ['common_path' => $commonPath],
+            FakeInput::paths([$this->baseFixturePath . 'ComposerWithoutRequire'])
+        );
+
+        self::assertSame($commonPath, $config->getCommonPath());
+    }
+
     public function testResolveWithIdePattern(): void
     {
         $config = ['ide' => 'myide://file=%f&line=%l'];
