@@ -63,9 +63,9 @@ final class ForbiddenSecurityIssues extends Insight implements HasDetails, Globa
 
     private function getResult(): void
     {
-        $composerPath = sprintf('%scomposer.lock', $this->collector->getCommonPath());
+        $composerPath = $this->findComposerLockPath();
 
-        if (! file_exists($composerPath)) {
+        if ($composerPath === null) {
             throw new ComposerNotFound('composer.lock not found. Try launch composer install');
         }
 
@@ -102,6 +102,38 @@ final class ForbiddenSecurityIssues extends Insight implements HasDetails, Globa
 
             $this->addIssuesDetails($packageName, $version, $issues);
         }
+    }
+
+    /**
+     * The analysed paths may point at a subdirectory of the project
+     * (e.g. only `src`), so look for the lock file in the common path
+     * and the working directory, walking up to the project root.
+     */
+    private function findComposerLockPath(): ?string
+    {
+        $starts = [$this->collector->getCommonPath(), (string) getcwd()];
+
+        foreach ($starts as $start) {
+            $directory = rtrim($start, DIRECTORY_SEPARATOR);
+
+            while ($directory !== '') {
+                $candidate = $directory . DIRECTORY_SEPARATOR . 'composer.lock';
+
+                if (file_exists($candidate)) {
+                    return $candidate;
+                }
+
+                $parent = dirname($directory);
+
+                if ($parent === $directory) {
+                    break;
+                }
+
+                $directory = $parent;
+            }
+        }
+
+        return null;
     }
 
     /**
