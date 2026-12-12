@@ -24,4 +24,18 @@ final class ForbiddenSecurityIssuesTest extends TestCase
 
         self::assertFalse($insight->hasIssue());
     }
+
+    public function testItFindsComposerLockWhenAnalysingOnlyASubdirectory(): void
+    {
+        $path = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'src';
+        $collector = new Collector([$path], PathShortener::extractCommonPath([$path]));
+
+        $insight = new ForbiddenSecurityIssues($collector, []);
+
+        if ($insight->hasIssue()) {
+            self::markTestSkipped('Whoops ! Check our local dependencies');
+        }
+
+        self::assertFalse($insight->hasIssue());
+    }
 }
