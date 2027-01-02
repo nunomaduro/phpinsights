@@ -90,6 +90,24 @@ final class CyclomaticComplexityIsHighTest extends TestCase
         self::assertContains('13 cyclomatic complexity', $messages);
     }
 
+    public function testNullableTypesAreNotCounted(): void
+    {
+        $file = __DIR__ . '/Fixtures/ClassWithNullableTypes.php';
+
+        $collector = (new Analyser())->analyse([__DIR__ . '/Fixtures/'], [$file], __DIR__);
+
+        self::assertSame([$file => 1], $collector->getClassComplexity());
+    }
+
+    public function testTernariesAreCounted(): void
+    {
+        $file = __DIR__ . '/Fixtures/ClassWithTernaries.php';
+
+        $collector = (new Analyser())->analyse([__DIR__ . '/Fixtures/'], [$file], __DIR__);
+
+        self::assertSame([$file => 5], $collector->getClassComplexity());
+    }
+
     public function testItNoReturnIssueWhenFileExcluded(): void
     {
         $fileLocation = __DIR__ . '/Fixtures/VeryMuchToComplexClass.php';
