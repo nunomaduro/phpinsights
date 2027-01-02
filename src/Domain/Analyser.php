@@ -20,6 +20,24 @@ use ReflectionMethod;
  */
 final class Analyser
 {
+    private const TOKENS_BEFORE_NULLABLE_TYPE = [
+        '(',
+        ',',
+        ':',
+        \T_ABSTRACT,
+        \T_CONST,
+        \T_FINAL,
+        \T_PRIVATE,
+        \T_PRIVATE_SET,
+        \T_PROTECTED,
+        \T_PROTECTED_SET,
+        \T_PUBLIC,
+        \T_PUBLIC_SET,
+        \T_READONLY,
+        \T_STATIC,
+        \T_VAR,
+    ];
+
     private const SUPER_GLOBALS = [
         '$_ENV',
         '$_POST',
@@ -104,7 +122,7 @@ final class Analyser
 
                     $collector->incrementLogicalLines();
                 } elseif ($token === '?') {
-                    if ($currentBlock === \T_FUNCTION) {
+                    if ($currentBlock === \T_FUNCTION || $this->isNullableType($tokens, $i)) {
                         continue;
                     }
 
@@ -393,5 +411,24 @@ final class Analyser
                     break;
             }
         }
+    }
+
+    /**
+     * Determines whether the "?" at the given position starts a nullable type instead of a ternary.
+     *
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     */
+    private function isNullableType(array $tokens, int $position): bool
+    {
+        $previous = (int) $this->getPreviousNonWhitespaceTokenPos($tokens, $position);
+
+        if (! \in_array($tokens[$previous][0], self::TOKENS_BEFORE_NULLABLE_TYPE, true)) {
+            return false;
+        }
+
+        // "$a instanceof static ? 1 : 2" and "Visibility::PUBLIC ? 1 : 2" are ternaries
+        $beforePrevious = (int) $this->getPreviousNonWhitespaceTokenPos($tokens, $previous);
+
+        return ! \in_array($tokens[$beforePrevious][0], [\T_DOUBLE_COLON, \T_INSTANCEOF, \T_NEW], true);
     }
 }
